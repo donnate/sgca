@@ -1,8 +1,8 @@
 ####DATA GENERATION::
-pp <- c(25,10,10);
+pp <- c(10,10,10);
 p <- sum(pp)
 s  <- c(1:5);
-r <- 1;
+r <- 2;
 #k <- 20;
 eta <- 0.001;
 #n = 45;
@@ -17,7 +17,7 @@ lambda <- 1e-4;
 #N=c(45,1000,10000,50000,100000)
 ####DATA GENERATION
 set.seed(2023)
-n=100000
+n=1000000
 p <- sum(pp)
 #pp=plist[[j]];p=sum(pp);
 #pp=plist[[j]];p=sum(pp);
@@ -64,10 +64,12 @@ S <- cov(X)
 sigma0hat <- S * Mask
 C_star_star = solve(Sigma0) %*% Sigma %*% solve(Sigma0)
 C_star_star == C_star
+
+C_star_2 = pracma::sqrtm(Sigma0)$Binv %*% Sigma %*% pracma::sqrtm(Sigma0)$Binv 
 heatmap(solve(Sigma0) %*% Sigma %*% solve(Sigma0), Rowv= NA, Colv =NA)
+U_star = rbind(u1, u2,u3) 
 
 
-C_star = rbind(u1, u2,u3) %*% t(rbind(u1, u2,u3))
 
 heatmap(C_star, Rowv= NA, Colv =NA)
 heatmap(Sigma0%*% C_star %*% Sigma0, Rowv= NA, Colv =NA)
@@ -90,6 +92,52 @@ sigs <- .build_sigma_pair(S, plist, S0)
 
   heatmap(C_star_star, Rowv= NA, Colv =NA)
   
+  
+fit <- sgcar3(X_list, lambda = 0.0, r = 2, rho =1,
+              penalty = "l1", penalize = "block" )
+
+
+fit_df <- as.data.frame(fit$U_full) %>%
+  mutate(row = row_number()) %>%
+  pivot_longer(
+    -row,
+    names_to = "col",
+    values_to = "value"
+  ) %>%
+  mutate(col = as.integer(gsub("V", "", col)))
+
+# Plot with geom_tile
+ggplot(fit_df, aes(x = col, y = row, fill = value)) +
+  geom_tile() +
+  #coord_equal() +
+  scale_fill_gradient2(
+    low = "red", mid = "grey80", high = "blue", midpoint = 0
+  ) +
+  theme_minimal() +
+  labs(x = "Column", y = "Row", fill = "Value")
+
+
+
+fit_df <- as.data.frame(U_star) %>%
+  mutate(row = row_number()) %>%
+  pivot_longer(
+    -row,
+    names_to = "col",
+    values_to = "value"
+  ) %>%
+  mutate(col = as.integer(gsub("V", "", col)))
+
+# Plot with geom_tile
+ggplot(fit_df, aes(x = col, y = row, fill = value)) +
+  geom_tile() +
+  #coord_equal() +
+  scale_fill_gradient2(
+    low = "red", mid = "grey80", high = "blue", midpoint = 0
+  ) +
+  theme_minimal() +
+  labs(x = "Column", y = "Row", fill = "Value")
+
+
 fit  <- admm_sgca(sigs$Sigma, sigs$Sigma0, lambda = 0.0, r = 1, rho =1,
                   p_list = plist,
                   penalty = "l1")
@@ -103,7 +151,7 @@ mask <- matrix(1, p_all, p_all)
   }
   heatmap(fit$C, Rowv= NA, Colv =NA)
 
-  test = fit$C * mask
+  test = fit$C
   test_df <- as.data.frame(test) %>%
     mutate(row = row_number()) %>%
     pivot_longer(
@@ -120,7 +168,9 @@ mask <- matrix(1, p_all, p_all)
     theme_minimal() +
     labs(x = "Column", y = "Row", fill = "Mask")
   
-  test = C_star_star * mask
+  #test = C_star_2 #* mask
+  test = C_star_star #* mask
+  test = C_star
   test_df <- as.data.frame(test) %>%
     mutate(row = row_number()) %>%
     pivot_longer(
