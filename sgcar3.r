@@ -167,10 +167,10 @@ admm_sgca <- function(Sigma, Sigma0, lambda, r,
     if (adapt_rho) {
       if (r_norm > mu * s_norm) {
         rho <- rho * tau_incr; U <- U / tau_incr
-        denom <- rho + outer(lam2, lam2, `*`)
+        denom <- rho + outer(lam2^2, lam2^2, `*`)
       } else if (s_norm > mu * r_norm) {
         rho <- rho / tau_decr; U <- U * tau_decr
-        denom <- rho + outer(lam2, lam2, `*`)
+        denom <- rho + outer(lam2^2, lam2^2, `*`)
       }
     }
   }
